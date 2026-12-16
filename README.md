@@ -6,7 +6,7 @@
 
 A tiny Python program that writes one funny, realistic, all-ages prediction about ordinary life in 2030 to `entry.txt`:
 
-> In 2030, your smart fridge will report the 2 a.m. cheese to Grandma, who will overrule it by phone: 'Still growing.' You are thirty-four.
+> In 2030, your smart fridge will lock up the 2 a.m. cheese and report you to Grandma, who'll overrule it by phone: 'Still growing.' You're thirty-four.
 
 ## Run it
 

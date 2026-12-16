@@ -35,27 +35,57 @@ and saves the twist for the final three words -- the "growing" child is
 thirty-four. Smart fridges reporting to family is a believable 2030
 annoyance, Grandma overruling the appliance is pure family logic, and the
 whole line stays G-rated enough to read aloud at the table it describes.
+
+Revision pass: the first version only had the fridge *report* the cheese,
+which made it a tattletale but gave nobody anything to push against. The
+shipped line has it lock the cheese up first, so Grandma's phone call is
+an actual override of a locked appliance, not just a comment on a
+notification -- a tiny three-way power struggle (you, fridge, Grandma)
+resolved in her favour. Contractions ("who'll", "You're") were swapped
+in at the same time so the extra beat still lands inside 160 characters
+with room to spare, and ``validate_line`` was tightened alongside it so
+the one-line gate rejects control characters and sloppy whitespace
+instead of trusting the constant to stay clean forever.
 """
 
 import os
+import unicodedata
 from pathlib import Path
 
 LINE = (
-    "In 2030, your smart fridge will report the 2 a.m. cheese to Grandma, "
-    "who will overrule it by phone: 'Still growing.' You are thirty-four."
+    "In 2030, your smart fridge will lock up the 2 a.m. cheese and report "
+    "you to Grandma, who'll overrule it by phone: 'Still growing.' "
+    "You're thirty-four."
 )
 
 
 def validate_line(line: str) -> str:
-    """Return ``line`` if it satisfies the entry gate, else raise."""
+    """Return ``line`` if it satisfies the entry gate, else raise.
+
+    The gate is deliberately stricter than "fits in 160 characters": the
+    entry must read as exactly one clean prediction -- no control or
+    format characters smuggled in, no leading/trailing or doubled
+    whitespace, no tabs, anchored to 2030, and closed with terminal
+    punctuation so a truncated line can never ship by accident.
+    """
     if not isinstance(line, str):
         raise ValueError("entry must be text")
-    if "\n" in line or "\r" in line:
-        raise ValueError("entry must be a single line")
-    if not line.strip():
-        raise ValueError("entry must not be only whitespace")
+    if any(unicodedata.category(ch) in ("Cc", "Cf") for ch in line):
+        raise ValueError("entry must not contain control/format characters")
+    if "\t" in line:
+        raise ValueError("entry must use plain spaces, not tabs")
+    if line != line.strip():
+        raise ValueError("entry must not have leading/trailing whitespace")
+    if "  " in line:
+        raise ValueError("entry must not contain double spaces")
+    if not line:
+        raise ValueError("entry must not be empty")
     if not 1 <= len(line) <= 160:
         raise ValueError(f"entry must be 1-160 characters, got {len(line)}")
+    if not line.startswith("In 2030, "):
+        raise ValueError("entry must be one prediction anchored to 2030")
+    if line[-1] not in ".!?":
+        raise ValueError("entry must end with terminal punctuation")
     return line
 
 
